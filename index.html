@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Balanza VR - Pesa las frutas</title>
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/gh/c-frame/aframe-super-hands-component@4.0.5/dist/super-hands.min.js"></script>
+  <script src="https://unpkg.com/aframe-physics-system@4.0.1/dist/aframe-physics-system.min.js"></script>
+</head>
+<body>
+  <a-scene physics="gravity: 0" background="color: #ECECEC">
+
+    <!-- ================= LUCES ================= -->
+    <a-light type="ambient" color="#BBB"></a-light>
+    <a-light type="directional" color="#FFF" intensity="0.7" position="-1 2 1"></a-light>
+
+    <!-- ================= ENTORNO ================= -->
+    <a-sky color="#87CEEB"></a-sky>
+    <a-plane rotation="-90 0 0" width="30" height="30" color="#8FBF6F" shadow="receive: true"></a-plane>
+
+    <!-- Mesa -->
+    <a-box position="0 0.75 -1.5" width="2.6" height="0.08" depth="1.2" color="#9B7653" shadow></a-box>
+    <a-box position="-1.1 0.375 -1.9" width="0.1" height="0.75" depth="0.1" color="#7A5C3E"></a-box>
+    <a-box position="1.1 0.375 -1.9" width="0.1" height="0.75" depth="0.1" color="#7A5C3E"></a-box>
+    <a-box position="-1.1 0.375 -1.1" width="0.1" height="0.75" depth="0.1" color="#7A5C3E"></a-box>
+    <a-box position="1.1 0.375 -1.1" width="0.1" height="0.75" depth="0.1" color="#7A5C3E"></a-box>
+
+    <!-- ================= BALANZA ================= -->
+    <a-entity id="balanza-base" position="0 0.79 -1.5">
+      <a-cylinder position="0 0.35 0" radius="0.04" height="0.7" color="#555"></a-cylinder>
+      <a-sphere position="0 0.72 0" radius="0.06" color="#888"></a-sphere>
+
+      <a-entity id="brazo" position="0 0.72 0" balanza-tilt>
+        <a-box width="1.4" height="0.03" depth="0.05" color="#C0C0C0"></a-box>
+
+        <a-entity id="plato-izq" position="-0.65 0 0">
+          <a-cylinder position="0 -0.15 0" radius="0.004" height="0.3" color="#999"></a-cylinder>
+          <a-cylinder id="zona-izq" position="0 -0.3 0" radius="0.22" height="0.02" color="#D4AF37" class="plato"></a-cylinder>
+        </a-entity>
+
+        <a-entity id="plato-der" position="0.65 0 0">
+          <a-cylinder position="0 -0.15 0" radius="0.004" height="0.3" color="#999"></a-cylinder>
+          <a-cylinder id="zona-der" position="0 -0.3 0" radius="0.22" height="0.02" color="#D4AF37" class="plato"></a-cylinder>
+        </a-entity>
+      </a-entity>
+    </a-entity>
+
+    <!-- ================= PANEL DE INFORMACIÓN ================= -->
+    <a-entity id="panel" position="0 1.95 -1.5">
+      <a-plane width="1.8" height="0.7" color="#222" opacity="0.85"></a-plane>
+      <a-text id="txt-objetivo" value="Pesando: --" position="-0.82 0.24 0.01" color="#FFF" width="1.7" anchor="left"></a-text>
+      <a-text id="txt-izq" value="Plato izq: 0 g" position="-0.82 0.08 0.01" color="#8FD" width="1.6" anchor="left"></a-text>
+      <a-text id="txt-der" value="Pesas: 0 g" position="-0.82 -0.06 0.01" color="#FD8" width="1.6" anchor="left"></a-text>
+      <a-text id="txt-estado" value="Selecciona una fruta y ponla en el plato" position="-0.82 -0.22 0.01" color="#FFF" width="1.5" anchor="left"></a-text>
+    </a-entity>
+
+    <!-- ================= BOTON NUEVO RETO ================= -->
+    <a-box id="btn-reto" class="grabbable" position="0 1.15 -0.6"
+           width="0.5" height="0.14" depth="0.05" color="#6A4C93"
+           nuevo-reto hoverable>
+      <a-text value="NUEVO RETO" position="0 0 0.03" align="center" width="1.2" color="#FFF"></a-text>
+    </a-box>
+
+    <!-- ================= FRUTAS (agarrables) ================= -->
+    <a-sphere id="fruta-manzana" class="grabbable objeto fruta" data-nombre="Manzana"
+              data-min="120" data-max="200" data-peso="0"
+              position="-1.15 1.1 -0.9" radius="0.11" color="#E23B2E" grabbable hoverable shadow>
+      <a-cone position="0.03 0.11 0" radius-bottom="0.02" radius-top="0.001" height="0.06" color="#3A7D34" rotation="0 0 -20"></a-cone>
+    </a-sphere>
+
+    <a-sphere id="fruta-naranja" class="grabbable objeto fruta" data-nombre="Naranja"
+              data-min="130" data-max="220" data-peso="0"
+              position="-0.85 1.1 -0.9" radius="0.115" color="#FF8C1A" grabbable hoverable shadow>
+      <a-cone position="0 0.115 0" radius-bottom="0.015" radius-top="0.001" height="0.04" color="#3A7D34"></a-cone>
+    </a-sphere>
+
+    <a-entity id="fruta-platano" class="grabbable objeto fruta" data-nombre="Platano"
+              data-min="100" data-max="180" data-peso="0"
+              position="-0.55 1.1 -0.9" grabbable hoverable shadow>
+      <a-cylinder radius="0.05" height="0.26" color="#F4D03F" rotation="0 0 55"></a-cylinder>
+      <a-cylinder radius="0.05" height="0.1" color="#F4D03F" position="0.09 0.1 0" rotation="0 0 10"></a-cylinder>
+    </a-entity>
+
+    <a-entity id="fruta-fresa" class="grabbable objeto fruta" data-nombre="Fresa"
+              data-min="15" data-max="45" data-peso="0"
+              position="-0.28 1.08 -0.9" grabbable hoverable shadow>
+      <a-sphere radius="0.08" color="#E8283B" scale="1 1.2 1"></a-sphere>
+      <a-cone position="0 0.09 0" radius-bottom="0.05" radius-top="0.001" height="0.05" color="#3A7D34"></a-cone>
+    </a-entity>
+
+    <!-- ================= PESAS (agarrables) ================= -->
+    <a-box class="grabbable objeto pesa" data-peso="10" position="0.35 0.95 -0.7" width="0.09" height="0.09" depth="0.09" color="#4C9AFF" grabbable hoverable shadow>
+      <a-text value="10g" position="0 0 0.05" align="center" width="0.6" color="#FFF"></a-text>
+    </a-box>
+    <a-box class="grabbable objeto pesa" data-peso="20" position="0.5 0.96 -0.7" width="0.1" height="0.1" depth="0.1" color="#33B679" grabbable hoverable shadow>
+      <a-text value="20g" position="0 0 0.055" align="center" width="0.6" color="#FFF"></a-text>
+    </a-box>
+    <a-box class="grabbable objeto pesa" data-peso="50" position="0.67 0.98 -0.7" width="0.12" height="0.12" depth="0.12" color="#F4B400" grabbable hoverable shadow>
+      <a-text value="50g" position="0 0 0.065" align="center" width="0.6" color="#222"></a-text>
+    </a-box>
+    <a-box class="grabbable objeto pesa" data-peso="100" position="0.88 1.0 -0.7" width="0.14" height="0.14" depth="0.14" color="#DB4437" grabbable hoverable shadow>
+      <a-text value="100g" position="0 0 0.075" align="center" width="0.7" color="#FFF"></a-text>
+    </a-box>
+    <a-box class="grabbable objeto pesa" data-peso="5" position="0.35 0.95 -0.52" width="0.07" height="0.07" depth="0.07" color="#9C27B0" grabbable hoverable shadow>
+      <a-text value="5g" position="0 0 0.04" align="center" width="0.5" color="#FFF"></a-text>
+    </a-box>
+    <a-box class="grabbable objeto pesa" data-peso="10" position="0.5 0.95 -0.52" width="0.09" height="0.09" depth="0.09" color="#4C9AFF" grabbable hoverable shadow>
+      <a-text value="10g" position="0 0 0.05" align="center" width="0.6" color="#FFF"></a-text>
+    </a-box>
+    <a-box class="grabbable objeto pesa" data-peso="20" position="0.65 0.96 -0.52" width="0.1" height="0.1" depth="0.1" color="#33B679" grabbable hoverable shadow>
+      <a-text value="20g" position="0 0 0.055" align="center" width="0.6" color="#FFF"></a-text>
+    </a-box>
+    <a-box class="grabbable objeto pesa" data-peso="50" position="0.82 0.98 -0.52" width="0.12" height="0.12" depth="0.12" color="#F4B400" grabbable hoverable shadow>
+      <a-text value="50g" position="0 0 0.065" align="center" width="0.6" color="#222"></a-text>
+    </a-box>
+
+    <!-- ================= JUGADOR ================= -->
+    <a-entity id="rig" position="0 0 0">
+      <a-camera position="0 1.6 0" look-controls wasd-controls>
+        <a-cursor color="#FF4081" raycaster="objects: .grabbable"></a-cursor>
+      </a-camera>
+
+      <a-entity id="mano-izq"
+                super-hands="colliderEvent: raycaster-intersection; colliderEventProperty: els; colliderEndEvent: raycaster-intersection-cleared; colliderEndEventProperty: clearedEls;"
+                oculus-touch-controls="hand: left"
+                raycaster="objects: .grabbable; showLine: true; far: 0.15"
+                line="color: #4C9AFF"></a-entity>
+
+      <a-entity id="mano-der"
+                super-hands="colliderEvent: raycaster-intersection; colliderEventProperty: els; colliderEndEvent: raycaster-intersection-cleared; colliderEndEventProperty: clearedEls;"
+                oculus-touch-controls="hand: right"
+                raycaster="objects: .grabbable; showLine: true; far: 0.15"
+                line="color: #33B679"></a-entity>
+    </a-entity>
+
+  </a-scene>
+
+  <script>
+    AFRAME.registerComponent('balanza-tilt', {
+      init: function () { this.targetRot = 0; },
+      tick: function () {
+        const rot = this.el.object3D.rotation;
+        rot.z += (this.targetRot - rot.z) * 0.08;
+        const izq = document.querySelector('#plato-izq');
+        const der = document.querySelector('#plato-der');
+        if (izq) izq.object3D.rotation.z = -rot.z;
+        if (der) der.object3D.rotation.z = -rot.z;
+      },
+      setTilt: function (grados) { this.targetRot = THREE.MathUtils.degToRad(grados); }
+    });
+
+    AFRAME.registerComponent('nuevo-reto', {
+      init: function () {
+        this.el.addEventListener('click', () => this.reasignar());
+        this.el.sceneEl.addEventListener('loaded', () => this.reasignar());
+      },
+      reasignar: function () {
+        document.querySelectorAll('.fruta').forEach(f => {
+          const min = parseInt(f.getAttribute('data-min'));
+          const max = parseInt(f.getAttribute('data-max'));
+          let peso = Math.round((Math.random() * (max - min) + min) / 5) * 5;
+          f.setAttribute('data-peso', peso);
+        });
+        const est = document.querySelector('#txt-estado');
+        est.setAttribute('value', 'Nuevo reto! Pesa cada fruta');
+        est.setAttribute('color', '#FFD27C');
+      }
+    });
+
+    const ZONA_RADIO = 0.35;
+
+    function dist(a, b) {
+      const dx=a.x-b.x, dy=a.y-b.y, dz=a.z-b.z;
+      return Math.sqrt(dx*dx+dy*dy+dz*dz);
+    }
+
+    function actualizarBalanza() {
+      const zonaIzq = document.querySelector('#zona-izq');
+      const zonaDer = document.querySelector('#zona-der');
+      if (!zonaIzq || !zonaDer) return;
+
+      const posIzq = new THREE.Vector3(), posDer = new THREE.Vector3();
+      zonaIzq.object3D.getWorldPosition(posIzq);
+      zonaDer.object3D.getWorldPosition(posDer);
+
+      let pesoIzq = 0, pesoDer = 0, frutaEnPlato = null;
+
+      document.querySelectorAll('.objeto').forEach(obj => {
+        if (obj.is && obj.is('grabbed')) return;
+        const p = new THREE.Vector3();
+        obj.object3D.getWorldPosition(p);
+        const peso = parseInt(obj.getAttribute('data-peso')) || 0;
+        const esFruta = obj.classList.contains('fruta');
+
+        if (dist(p, posIzq) < ZONA_RADIO) {
+          pesoIzq += peso;
+          if (esFruta) frutaEnPlato = obj;
+        } else if (dist(p, posDer) < ZONA_RADIO) {
+          pesoDer += peso;
+        }
+      });
+
+      const objetivo = document.querySelector('#txt-objetivo');
+      if (frutaEnPlato) {
+        objetivo.setAttribute('value', 'Pesando: ' + frutaEnPlato.getAttribute('data-nombre'));
+      } else {
+        objetivo.setAttribute('value', 'Pesando: --');
+      }
+
+      document.querySelector('#txt-izq').setAttribute('value', 'Plato izq: ' + pesoIzq + ' g');
+      document.querySelector('#txt-der').setAttribute('value', 'Pesas: ' + pesoDer + ' g');
+
+      const estado = document.querySelector('#txt-estado');
+      const brazo = document.querySelector('#brazo');
+      const comp = brazo.components['balanza-tilt'];
+
+      const diff = pesoDer - pesoIzq;
+      let angulo = Math.max(-12, Math.min(12, diff * 0.4));
+      if (comp) comp.setTilt(angulo);
+
+      if (pesoIzq === 0) {
+        estado.setAttribute('value', 'Pon una fruta en el plato izquierdo');
+        estado.setAttribute('color', '#FFF');
+      } else if (diff === 0 && pesoDer > 0) {
+        const nombre = frutaEnPlato ? frutaEnPlato.getAttribute('data-nombre') : 'La fruta';
+        estado.setAttribute('value', 'EQUILIBRADO! ' + nombre + ' pesa ' + pesoDer + ' g');
+        estado.setAttribute('color', '#7CFC00');
+      } else if (diff > 0) {
+        estado.setAttribute('value', 'Demasiado: quita ' + diff + ' g');
+        estado.setAttribute('color', '#FF8888');
+      } else {
+        estado.setAttribute('value', 'Falta: anade ' + (-diff) + ' g');
+        estado.setAttribute('color', '#FFD27C');
+      }
+    }
+
+    document.querySelector('a-scene').addEventListener('loaded', function () {
+      setInterval(actualizarBalanza, 200);
+    });
+  </script>
+</body>
+</html>
