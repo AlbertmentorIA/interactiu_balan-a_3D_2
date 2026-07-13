@@ -9,7 +9,7 @@
   <script src="https://unpkg.com/aframe-physics-system@4.0.1/dist/aframe-physics-system.min.js"></script>
 </head>
 <body>
-  <a-scene physics="gravity: 0" background="color: #ECECEC">
+  <a-scene physics="gravity: 0" background="color: #ECECEC" raton-arrastrar>
 
     <!-- ================= LUCES ================= -->
     <a-light type="ambient" color="#BBB"></a-light>
@@ -48,15 +48,17 @@
 
     <!-- ================= PANEL DE INFORMACIÓN ================= -->
     <a-entity id="panel" position="0 1.95 -1.5">
-      <a-plane width="1.8" height="0.7" color="#222" opacity="0.85"></a-plane>
-      <a-text id="txt-objetivo" value="Pesando: --" position="-0.82 0.24 0.01" color="#FFF" width="1.7" anchor="left"></a-text>
-      <a-text id="txt-izq" value="Plato izq: 0 g" position="-0.82 0.08 0.01" color="#8FD" width="1.6" anchor="left"></a-text>
-      <a-text id="txt-der" value="Pesas: 0 g" position="-0.82 -0.06 0.01" color="#FD8" width="1.6" anchor="left"></a-text>
-      <a-text id="txt-estado" value="Selecciona una fruta y ponla en el plato" position="-0.82 -0.22 0.01" color="#FFF" width="1.5" anchor="left"></a-text>
+      <a-plane width="1.9" height="0.82" color="#222" opacity="0.85"></a-plane>
+      <a-text id="txt-reto" value="Pulsa NUEVO RETO para empezar" position="-0.87 0.30 0.01" color="#FFD23F" width="1.8" anchor="left"></a-text>
+      <a-text id="txt-objetivo" value="Pesando: --" position="-0.87 0.14 0.01" color="#FFF" width="1.7" anchor="left"></a-text>
+      <a-text id="txt-izq" value="Plato izq: 0 g" position="-0.87 0.00 0.01" color="#8FD" width="1.6" anchor="left"></a-text>
+      <a-text id="txt-der" value="Pesas: 0 g" position="-0.87 -0.14 0.01" color="#FD8" width="1.6" anchor="left"></a-text>
+      <a-text id="txt-estado" value="" position="-0.87 -0.30 0.01" color="#FFF" width="1.6" anchor="left"></a-text>
+      <a-text id="txt-marcador" value="Aciertos: 0" position="0.87 0.30 0.01" color="#7CFC00" width="1.6" anchor="right"></a-text>
     </a-entity>
 
     <!-- ================= BOTON NUEVO RETO ================= -->
-    <a-box id="btn-reto" class="grabbable" position="0 1.15 -0.6"
+    <a-box id="btn-reto" class="grabbable clickable" position="0 1.15 -0.6"
            width="0.5" height="0.14" depth="0.05" color="#6A4C93"
            nuevo-reto hoverable>
       <a-text value="NUEVO RETO" position="0 0 0.03" align="center" width="1.2" color="#FFF"></a-text>
@@ -118,7 +120,7 @@
     <!-- ================= JUGADOR ================= -->
     <a-entity id="rig" position="0 0 0">
       <a-camera position="0 1.6 0" look-controls wasd-controls>
-        <a-cursor color="#FF4081" raycaster="objects: .grabbable"></a-cursor>
+        <a-cursor color="#FF4081" raycaster="objects: .clickable, .grabbable"></a-cursor>
       </a-camera>
 
       <a-entity id="mano-izq"
@@ -137,6 +139,9 @@
   </a-scene>
 
   <script>
+    // ============================================================
+    //  INCLINACIÓN DE LA BALANZA
+    // ============================================================
     AFRAME.registerComponent('balanza-tilt', {
       init: function () { this.targetRot = 0; },
       tick: function () {
@@ -150,24 +155,150 @@
       setTilt: function (grados) { this.targetRot = THREE.MathUtils.degToRad(grados); }
     });
 
+    // ============================================================
+    //  ESTADO GLOBAL DEL RETO
+    // ============================================================
+    const RETO = {
+      frutaObjetivo: null,   // id de la fruta a pesar
+      aciertos: 0,
+      activo: false,
+      resueltoAhora: false
+    };
+
+    const NOMBRES = {
+      'fruta-manzana': 'MANZANA',
+      'fruta-naranja': 'NARANJA',
+      'fruta-platano': 'PLATANO',
+      'fruta-fresa': 'FRESA'
+    };
+
+    // ============================================================
+    //  BOTÓN "NUEVO RETO"
+    // ============================================================
     AFRAME.registerComponent('nuevo-reto', {
       init: function () {
-        this.el.addEventListener('click', () => this.reasignar());
-        this.el.sceneEl.addEventListener('loaded', () => this.reasignar());
+        this.el.addEventListener('click', () => this.nuevoReto());
       },
-      reasignar: function () {
+      nuevoReto: function () {
+        // Reasignar pesos aleatorios a todas las frutas
         document.querySelectorAll('.fruta').forEach(f => {
           const min = parseInt(f.getAttribute('data-min'));
           const max = parseInt(f.getAttribute('data-max'));
           let peso = Math.round((Math.random() * (max - min) + min) / 5) * 5;
           f.setAttribute('data-peso', peso);
         });
+        // Elegir una fruta objetivo al azar
+        const ids = Object.keys(NOMBRES);
+        RETO.frutaObjetivo = ids[Math.floor(Math.random() * ids.length)];
+        RETO.activo = true;
+        RETO.resueltoAhora = false;
+
+        const nombre = NOMBRES[RETO.frutaObjetivo];
+        const txtReto = document.querySelector('#txt-reto');
+        txtReto.setAttribute('value', 'RETO: pesa la ' + nombre);
+        txtReto.setAttribute('color', '#FFD23F');
+
         const est = document.querySelector('#txt-estado');
-        est.setAttribute('value', 'Nuevo reto! Pesa cada fruta');
-        est.setAttribute('color', '#FFD27C');
+        est.setAttribute('value', 'Pon esa fruta en el plato y equilibra');
+        est.setAttribute('color', '#FFF');
       }
     });
 
+    // ============================================================
+    //  ARRASTRE CON RATÓN (para PC) - no afecta a VR
+    // ============================================================
+    AFRAME.registerComponent('raton-arrastrar', {
+      init: function () {
+        this.arrastrando = null;
+        this.plano = new THREE.Plane();
+        this.raycaster = new THREE.Raycaster();
+        this.raton = new THREE.Vector2();
+        this.puntoInt = new THREE.Vector3();
+        this.offset = new THREE.Vector3();
+
+        const canvas = this.el.canvas || document.querySelector('canvas');
+        const scene = this.el;
+
+        const getCam = () => scene.camera;
+
+        const actualizarRaton = (e) => {
+          const rect = (this.el.canvas || document.querySelector('canvas')).getBoundingClientRect();
+          this.raton.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+          this.raton.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        };
+
+        // Empezar arrastre
+        window.addEventListener('mousedown', (e) => {
+          // Solo botón izquierdo y si NO estamos en VR
+          if (e.button !== 0 || scene.is('vr-mode')) return;
+          actualizarRaton(e);
+          const cam = getCam();
+          if (!cam) return;
+          this.raycaster.setFromCamera(this.raton, cam);
+
+          const agarrables = Array.from(document.querySelectorAll('.grabbable'))
+            .map(el => el.object3D).filter(Boolean);
+          const hits = this.raycaster.intersectObjects(agarrables, true);
+          if (hits.length === 0) return;
+
+          // Subir hasta la entidad con clase grabbable
+          let obj = hits[0].object;
+          let el = obj.el;
+          while (el && !el.classList.contains('grabbable')) {
+            el = el.parentEl;
+          }
+          if (!el) return;
+
+          // Si es el botón, dejar que su onclick actúe (no arrastrar)
+          if (el.id === 'btn-reto') return;
+
+          this.arrastrando = el;
+          // desactivar look-controls mientras arrastro
+          const camEl = document.querySelector('[camera]');
+          if (camEl) camEl.setAttribute('look-controls', 'enabled', false);
+
+          // Plano de arrastre paralelo a la cámara, en la profundidad del objeto
+          const camDir = new THREE.Vector3();
+          cam.getWorldDirection(camDir);
+          const objPos = new THREE.Vector3();
+          el.object3D.getWorldPosition(objPos);
+          this.plano.setFromNormalAndCoplanarPoint(camDir, objPos);
+
+          if (this.raycaster.ray.intersectPlane(this.plano, this.puntoInt)) {
+            this.offset.copy(objPos).sub(this.puntoInt);
+          }
+        });
+
+        // Mover
+        window.addEventListener('mousemove', (e) => {
+          if (!this.arrastrando) return;
+          actualizarRaton(e);
+          const cam = getCam();
+          if (!cam) return;
+          this.raycaster.setFromCamera(this.raton, cam);
+          if (this.raycaster.ray.intersectPlane(this.plano, this.puntoInt)) {
+            const nuevaPos = this.puntoInt.clone().add(this.offset);
+            // Convertir a coordenadas locales del padre
+            const padre = this.arrastrando.object3D.parent;
+            padre.worldToLocal(nuevaPos);
+            this.arrastrando.object3D.position.copy(nuevaPos);
+          }
+        });
+
+        // Soltar
+        window.addEventListener('mouseup', () => {
+          if (this.arrastrando) {
+            this.arrastrando = null;
+            const camEl = document.querySelector('[camera]');
+            if (camEl) camEl.setAttribute('look-controls', 'enabled', true);
+          }
+        });
+      }
+    });
+
+    // ============================================================
+    //  CÁLCULO DE PESOS Y VERIFICACIÓN DEL RETO
+    // ============================================================
     const ZONA_RADIO = 0.35;
 
     function dist(a, b) {
@@ -203,9 +334,9 @@
 
       const objetivo = document.querySelector('#txt-objetivo');
       if (frutaEnPlato) {
-        objetivo.setAttribute('value', 'Pesando: ' + frutaEnPlato.getAttribute('data-nombre'));
+        objetivo.setAttribute('value', 'En el plato: ' + frutaEnPlato.getAttribute('data-nombre'));
       } else {
-        objetivo.setAttribute('value', 'Pesando: --');
+        objetivo.setAttribute('value', 'En el plato: --');
       }
 
       document.querySelector('#txt-izq').setAttribute('value', 'Plato izq: ' + pesoIzq + ' g');
@@ -219,12 +350,26 @@
       let angulo = Math.max(-12, Math.min(12, diff * 0.4));
       if (comp) comp.setTilt(angulo);
 
-      if (pesoIzq === 0) {
-        estado.setAttribute('value', 'Pon una fruta en el plato izquierdo');
+      // --- Lógica del reto ---
+      const equilibrado = (diff === 0 && pesoDer > 0 && pesoIzq > 0);
+      const esFrutaCorrecta = frutaEnPlato && ('#' + frutaEnPlato.id) === ('#' + RETO.frutaObjetivo);
+
+      if (!RETO.activo) {
+        estado.setAttribute('value', 'Pulsa NUEVO RETO para empezar');
         estado.setAttribute('color', '#FFF');
-      } else if (diff === 0 && pesoDer > 0) {
-        const nombre = frutaEnPlato ? frutaEnPlato.getAttribute('data-nombre') : 'La fruta';
-        estado.setAttribute('value', 'EQUILIBRADO! ' + nombre + ' pesa ' + pesoDer + ' g');
+      } else if (pesoIzq === 0) {
+        estado.setAttribute('value', 'Pon la fruta del reto en el plato');
+        estado.setAttribute('color', '#FFF');
+      } else if (frutaEnPlato && !esFrutaCorrecta) {
+        estado.setAttribute('value', 'Esa no es! El reto pide otra fruta');
+        estado.setAttribute('color', '#FF8888');
+      } else if (equilibrado && esFrutaCorrecta) {
+        if (!RETO.resueltoAhora) {
+          RETO.resueltoAhora = true;
+          RETO.aciertos++;
+          document.querySelector('#txt-marcador').setAttribute('value', 'Aciertos: ' + RETO.aciertos);
+        }
+        estado.setAttribute('value', 'CORRECTO! Pesa ' + pesoDer + ' g. Pulsa NUEVO RETO');
         estado.setAttribute('color', '#7CFC00');
       } else if (diff > 0) {
         estado.setAttribute('value', 'Demasiado: quita ' + diff + ' g');
